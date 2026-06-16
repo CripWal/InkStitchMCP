@@ -1,26 +1,28 @@
 import asyncio
 import json
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from PIL import Image, ImageDraw
 
 
 async def _run() -> None:
-    repo_root = Path(__file__).resolve().parents[2]
     params = StdioServerParameters(
-        command="/Users/chrisgutierrez/.local/bin/uv",
-        args=["--directory", str(repo_root), "run", "embroidery-mcp"],
+        command=sys.executable,
+        args=["-m", "embroidery_mcp.server"],
     )
     async with stdio_client(params) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
             tools = await session.list_tools()
             tool_names = [tool.name for tool in tools.tools]
-            sample_path = str(repo_root / "examples" / "simple-text.svg")
-            image_path = str(repo_root / "examples" / "simple-logo.png")
             with TemporaryDirectory() as tmpdir:
+                tmp_path = Path(tmpdir)
+                sample_path = str(_write_sample_svg(tmp_path / "simple-text.svg"))
+                image_path = str(_write_sample_png(tmp_path / "simple-logo.png"))
                 preview_path = str(Path(tmpdir) / "simple-text.png")
                 dst_path = str(Path(tmpdir) / "simple-text.dst")
                 package_dir = str(Path(tmpdir) / "operator-package")
@@ -77,6 +79,28 @@ async def _run() -> None:
 
 def main() -> None:
     asyncio.run(_run())
+
+
+def _write_sample_svg(path: Path) -> Path:
+    path.write_text(
+        """<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" viewBox="0 0 100 80">
+  <rect x="10" y="10" width="80" height="40" fill="#1f77b4" stroke="#111111"/>
+  <path d="M 20 65 L 80 65" stroke="#d62728" fill="none"/>
+</svg>
+""",
+        encoding="utf-8",
+    )
+    return path
+
+
+def _write_sample_png(path: Path) -> Path:
+    image = Image.new("RGBA", (48, 48), (255, 255, 255, 255))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((8, 8, 30, 30), fill=(31, 119, 180, 255))
+    draw.ellipse((22, 18, 40, 38), fill=(214, 39, 40, 255))
+    image.save(path)
+    return path
 
 
 if __name__ == "__main__":
