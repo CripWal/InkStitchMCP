@@ -16,7 +16,7 @@ Build an MCP server that helps Codex or Claude inspect and prepare artwork for e
 8. Preview generation
 9. Embroidery file export
 
-Phase 1 is intentionally smaller: a runnable MCP server with one working tool, `validate_svg`.
+Phase 1 is intentionally smaller: a runnable MCP server with working SVG inspection and cleanup tools.
 
 ## Current Scope
 
@@ -25,12 +25,12 @@ Implemented:
 - Python project scaffold
 - MCP stdio server
 - `validate_svg` tool
+- `cleanup_svg` tool
 - SVG validation tests
 - Example SVG files
 
 Deferred:
 
-- `cleanup_svg`
 - `simulate_design`
 - direct Inkscape or Ink/Stitch execution
 - preview generation
@@ -96,10 +96,10 @@ Output:
   "errors": [],
   "warnings": [],
   "stats": {
-    "elements": 4,
+    "elements": 3,
     "paths": 1,
     "shapes": 2,
-    "colors": 2
+    "colors": 3
   }
 }
 ```
@@ -114,6 +114,39 @@ The tool checks:
 - tiny object warnings
 - unsupported SVG feature warnings
 
+### `cleanup_svg`
+
+Input:
+
+```json
+{
+  "path": "examples/cleanup-source.svg",
+  "output_path": "examples/cleanup-source-cleaned.svg"
+}
+```
+
+Output:
+
+```json
+{
+  "cleaned": true,
+  "input_path": "examples/cleanup-source.svg",
+  "output_path": "examples/cleanup-source-cleaned.svg",
+  "removed_elements": ["metadata", "title", "desc", "script", "foreignObject", "g"],
+  "warnings": [],
+  "errors": []
+}
+```
+
+The tool removes:
+
+- `script`
+- `foreignObject`
+- `metadata`
+- `title`
+- `desc`
+- empty groups with no attributes
+
 ## Example MCP Config
 
 Use the absolute repo path for reliability:
@@ -122,7 +155,7 @@ Use the absolute repo path for reliability:
 {
   "mcpServers": {
     "embroidery-mcp": {
-      "command": "uv",
+      "command": "/Users/chrisgutierrez/.local/bin/uv",
       "args": [
         "--directory",
         "/Users/chrisgutierrez/Projects/InkStitchMCP",

@@ -2,15 +2,16 @@
 
 ## Goal
 
-Create the smallest useful Embroidery MCP server: one stdio MCP server with one working SVG validation tool.
+Create the smallest useful Embroidery MCP server: one stdio MCP server with working SVG validation and cleanup tools.
 
 ## Milestones
 
 1. Python project scaffold
 2. Minimal MCP server
 3. `validate_svg` tool
-4. Tests and sample files
-5. README setup instructions
+4. `cleanup_svg` tool
+5. Tests and sample files
+6. README setup instructions
 
 ## Local Verification
 
