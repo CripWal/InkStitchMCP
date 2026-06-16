@@ -8,6 +8,10 @@ from embroidery_mcp.tools.inkstitch import (
     generate_preview_file,
     generate_stitch_plan_file,
 )
+from embroidery_mcp.tools.image_pipeline import (
+    create_image_operator_package_file,
+    vectorize_image_file,
+)
 from embroidery_mcp.tools.operator_package import create_operator_package_file
 from embroidery_mcp.tools.simulate_design import simulate_design_file
 from embroidery_mcp.tools.validate_svg import validate_svg_file
@@ -80,6 +84,41 @@ def create_operator_package(
 ) -> dict[str, object]:
     """Create cleaned SVG, previews, DST/PES files, and operator reports."""
     return create_operator_package_file(path, output_dir, formats)
+
+
+@mcp.tool()
+def vectorize_image(
+    path: str,
+    output_path: str | None = None,
+    max_colors: int = 6,
+    max_dimension: int = 160,
+    remove_background: bool = True,
+    background_tolerance: int = 32,
+) -> dict[str, object]:
+    """Convert a PNG/JPG image into a layered, color-reduced SVG."""
+    return vectorize_image_file(path, output_path, max_colors, max_dimension, remove_background, background_tolerance)
+
+
+@mcp.tool()
+def create_image_operator_package(
+    path: str,
+    output_dir: str | None = None,
+    formats: list[str] | None = None,
+    max_colors: int = 6,
+    max_dimension: int = 160,
+    remove_background: bool = True,
+    background_tolerance: int = 32,
+) -> dict[str, object]:
+    """Vectorize a PNG/JPG image, then create embroidery operator artifacts."""
+    return create_image_operator_package_file(
+        path,
+        output_dir,
+        formats,
+        max_colors,
+        max_dimension,
+        remove_background,
+        background_tolerance,
+    )
 
 
 def main() -> None:

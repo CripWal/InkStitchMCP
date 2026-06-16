@@ -16,7 +16,10 @@ Build an MCP server that helps Codex or Claude inspect and prepare artwork for e
 8. Preview generation
 9. Embroidery file export
 
-V1 is SVG-first: provide an SVG and the MCP can clean it, analyze it, generate Ink/Stitch previews, export DST/PES files, and write operator reports. PNG/JPG image cleanup, background removal, color reduction, and vectorization are planned for a later image pipeline.
+V1 supports two workflows:
+
+- SVG workflow: provide an SVG and the MCP cleans it, analyzes it, generates Ink/Stitch previews, exports DST/PES files, and writes operator reports.
+- Image workflow: provide a PNG/JPG and the MCP reduces colors, removes a simple corner-sampled background, creates a layered SVG by color, then runs the SVG operator workflow.
 
 ## Current Scope
 
@@ -33,13 +36,15 @@ Implemented:
 - `generate_stitch_plan` tool
 - `export_embroidery` tool
 - `create_operator_package` tool
+- `vectorize_image` tool
+- `create_image_operator_package` tool
 - SVG validation tests
-- Example SVG files
+- Example SVG and PNG files
 
 Deferred:
 
 - automatic stitch assignment
-- image cleanup and vectorization
+- advanced photo cleanup and tracing
 - thread palette matching
 
 ## Requirements
@@ -332,6 +337,50 @@ Output artifacts:
 
 This is the main v1 workflow for operators.
 
+### `vectorize_image`
+
+Input:
+
+```json
+{
+  "path": "examples/simple-logo.png",
+  "output_path": "examples/simple-logo.vectorized.svg",
+  "max_colors": 6,
+  "max_dimension": 160,
+  "remove_background": true
+}
+```
+
+Output:
+
+```json
+{
+  "vectorized": true,
+  "output_path": "examples/simple-logo.vectorized.svg",
+  "colors": ["#1f77b4", "#d62728"],
+  "rectangles": 42,
+  "errors": []
+}
+```
+
+This creates a layered SVG with one Inkscape layer per reduced color. It is intended for logos and flat artwork first; complex photos may need manual cleanup.
+
+### `create_image_operator_package`
+
+Input:
+
+```json
+{
+  "path": "examples/simple-logo.png",
+  "output_dir": "examples/simple-logo-embroidery",
+  "formats": ["dst", "pes"],
+  "max_colors": 6,
+  "max_dimension": 160
+}
+```
+
+This is the image-entry workflow. It writes a vectorized SVG, then produces the same cleaned SVG, previews, DST/PES files, and operator reports as `create_operator_package`.
+
 ## Example MCP Config
 
 Use the absolute repo path for reliability:
@@ -366,15 +415,12 @@ Phase 1:
 - `export_embroidery`
 - `create_operator_package`
 
-Future image pipeline:
+Future improvements:
 
-- select PNG/JPG
-- remove background
-- reduce colors
-- vectorize in Inkscape
-- organize layers/colors
-- produce Ink/Stitch-ready SVG
-- run the v1 operator package workflow
+- better bitmap tracing for photos
+- smarter object merging and simplification
+- automatic stitch parameter assignment
+- thread palette matching
 
 Phase 2:
 

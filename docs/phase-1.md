@@ -2,7 +2,7 @@
 
 ## Goal
 
-Create a finished SVG-first Embroidery MCP v1: one stdio MCP server that cleans and analyzes SVG files, generates Ink/Stitch previews, exports DST/PES files, and writes operator reports.
+Create a finished Embroidery MCP v1: one stdio MCP server that can package SVG files directly and can convert simple PNG/JPG artwork into layered SVG before generating embroidery outputs.
 
 ## Milestones
 
@@ -17,9 +17,11 @@ Create a finished SVG-first Embroidery MCP v1: one stdio MCP server that cleans 
 9. `generate_stitch_plan` tool
 10. `export_embroidery` tool
 11. `create_operator_package` tool
-12. MCP smoke test
-13. Tests and sample files
-14. README setup instructions
+12. `vectorize_image` tool
+13. `create_image_operator_package` tool
+14. MCP smoke test
+15. Tests and sample files
+16. README setup instructions
 
 ## Local Verification
 
@@ -49,4 +51,4 @@ Start the server:
 
 ## Non-Goals
 
-This phase does not assign stitches automatically or vectorize bitmap artwork. The image pipeline comes after v1.
+This phase does not assign stitches automatically. Image vectorization is intentionally simple and best suited for flat logos or artwork, not complex photographs.

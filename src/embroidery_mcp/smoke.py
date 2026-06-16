@@ -19,10 +19,12 @@ async def _run() -> None:
             tools = await session.list_tools()
             tool_names = [tool.name for tool in tools.tools]
             sample_path = str(repo_root / "examples" / "simple-text.svg")
+            image_path = str(repo_root / "examples" / "simple-logo.png")
             with TemporaryDirectory() as tmpdir:
                 preview_path = str(Path(tmpdir) / "simple-text.png")
                 dst_path = str(Path(tmpdir) / "simple-text.dst")
                 package_dir = str(Path(tmpdir) / "operator-package")
+                image_package_dir = str(Path(tmpdir) / "image-operator-package")
                 validate_result = await session.call_tool("validate_svg", {"path": sample_path})
                 simulate_result = await session.call_tool("simulate_design", {"path": sample_path})
                 analyze_result = await session.call_tool("analyze_design", {"path": sample_path})
@@ -43,6 +45,16 @@ async def _run() -> None:
                     "create_operator_package",
                     {"path": sample_path, "output_dir": package_dir, "formats": ["dst", "pes"]},
                 )
+                image_package_result = await session.call_tool(
+                    "create_image_operator_package",
+                    {
+                        "path": image_path,
+                        "output_dir": image_package_dir,
+                        "formats": ["dst", "pes"],
+                        "max_colors": 3,
+                        "max_dimension": 48,
+                    },
+                )
 
     print(
         json.dumps(
@@ -56,6 +68,7 @@ async def _run() -> None:
                 "generate_stitch_plan": json.loads(stitch_plan_result.content[0].text),
                 "export_embroidery": json.loads(export_result.content[0].text),
                 "create_operator_package": json.loads(package_result.content[0].text),
+                "create_image_operator_package": json.loads(image_package_result.content[0].text),
             },
             indent=2,
         )
