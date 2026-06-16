@@ -52,12 +52,9 @@ Deferred:
 - Python 3.12+
 - uv
 - Git
-
-Optional for later phases:
-
 - Inkscape
 - Ink/Stitch
-- Claude Desktop or Codex MCP configuration
+- Claude Desktop or Codex MCP configuration for MCP use
 
 Verify local tools:
 
@@ -65,6 +62,7 @@ Verify local tools:
 python --version
 uv --version
 git --version
+/Applications/Inkscape.app/Contents/MacOS/inkscape --version
 ```
 
 ## Setup
@@ -96,7 +94,7 @@ The server uses stdio transport and is intended to be launched by an MCP client.
 Register with Codex:
 
 ```bash
-codex mcp add embroidery-mcp -- /Users/chrisgutierrez/.local/bin/uv --directory /Users/chrisgutierrez/Projects/InkStitchMCP run embroidery-mcp
+./scripts/install-codex-mcp.sh
 ```
 
 List configured Codex MCP servers:
