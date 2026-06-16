@@ -2,7 +2,7 @@
 
 ## Goal
 
-Create the smallest useful Embroidery MCP server: one stdio MCP server with working SVG validation, cleanup, and readiness simulation tools.
+Create the smallest useful Embroidery MCP server: one stdio MCP server with working SVG validation, cleanup, readiness simulation, and environment checks.
 
 ## Milestones
 
@@ -11,9 +11,10 @@ Create the smallest useful Embroidery MCP server: one stdio MCP server with work
 3. `validate_svg` tool
 4. `cleanup_svg` tool
 5. `simulate_design` tool
-6. MCP smoke test
-7. Tests and sample files
-8. README setup instructions
+6. `check_environment` tool
+7. MCP smoke test
+8. Tests and sample files
+9. README setup instructions
 
 ## Local Verification
 

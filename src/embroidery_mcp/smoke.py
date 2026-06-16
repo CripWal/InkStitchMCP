@@ -25,6 +25,7 @@ async def _run() -> None:
                 "simulate_design",
                 {"path": str(repo_root / "examples" / "simple-text.svg")},
             )
+            environment_result = await session.call_tool("check_environment", {})
 
     print(
         json.dumps(
@@ -32,6 +33,7 @@ async def _run() -> None:
                 "tools": tool_names,
                 "validate_svg": json.loads(validate_result.content[0].text),
                 "simulate_design": json.loads(simulate_result.content[0].text),
+                "check_environment": json.loads(environment_result.content[0].text),
             },
             indent=2,
         )

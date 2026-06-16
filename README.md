@@ -27,6 +27,7 @@ Implemented:
 - `validate_svg` tool
 - `cleanup_svg` tool
 - `simulate_design` tool
+- `check_environment` tool
 - SVG validation tests
 - Example SVG files
 
@@ -189,6 +190,36 @@ Output:
 
 This is a pure-Python readiness simulation. It does not run Ink/Stitch yet.
 
+### `check_environment`
+
+Input:
+
+```json
+{}
+```
+
+Output:
+
+```json
+{
+  "ready_for_inkstitch": false,
+  "inkscape": {
+    "available": true,
+    "path": "/Applications/Inkscape.app/Contents/MacOS/inkscape",
+    "version": "Inkscape 1.4.4 (dcaf3e7, 2026-05-05)"
+  },
+  "inkstitch": {
+    "available": true,
+    "app_path": "/Users/chrisgutierrez/Library/Application Support/org.inkscape.Inkscape/config/inkscape/extensions/inkstitch/inkstitch.app",
+    "binary_path": "/Users/chrisgutierrez/Library/Application Support/org.inkscape.Inkscape/config/inkscape/extensions/inkstitch/inkstitch.app/Contents/MacOS/inkstitch",
+    "match_count": 279
+  },
+  "recommendations": ["Environment is ready for Ink/Stitch-backed tools."]
+}
+```
+
+This tool checks the local Mac app path for Inkscape and common user/app extension paths for Ink/Stitch.
+
 ## Example MCP Config
 
 Use the absolute repo path for reliability:
@@ -216,6 +247,7 @@ Phase 1:
 - `validate_svg`
 - `cleanup_svg`
 - `simulate_design`
+- `check_environment`
 
 Phase 2:
 
