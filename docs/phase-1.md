@@ -2,7 +2,7 @@
 
 ## Goal
 
-Create the smallest useful Embroidery MCP server: one stdio MCP server with working SVG validation and cleanup tools.
+Create the smallest useful Embroidery MCP server: one stdio MCP server with working SVG validation, cleanup, and readiness simulation tools.
 
 ## Milestones
 
@@ -10,8 +10,10 @@ Create the smallest useful Embroidery MCP server: one stdio MCP server with work
 2. Minimal MCP server
 3. `validate_svg` tool
 4. `cleanup_svg` tool
-5. Tests and sample files
-6. README setup instructions
+5. `simulate_design` tool
+6. MCP smoke test
+7. Tests and sample files
+8. README setup instructions
 
 ## Local Verification
 
@@ -27,10 +29,16 @@ Run tests:
 uv run pytest
 ```
 
+Run the MCP smoke test:
+
+```bash
+/Users/chrisgutierrez/.local/bin/uv run embroidery-mcp-smoke
+```
+
 Start the server:
 
 ```bash
-uv run embroidery-mcp
+/Users/chrisgutierrez/.local/bin/uv run embroidery-mcp
 ```
 
 ## Non-Goals

@@ -11,6 +11,7 @@ dependencies = [
 
 [project.scripts]
 embroidery-mcp = "embroidery_mcp.server:main"
+embroidery-mcp-smoke = "embroidery_mcp.smoke:main"
 
 [dependency-groups]
 dev = [

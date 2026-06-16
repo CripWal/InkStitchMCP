@@ -1,6 +1,7 @@
 from mcp.server.fastmcp import FastMCP
 
 from embroidery_mcp.tools.cleanup_svg import cleanup_svg_file
+from embroidery_mcp.tools.simulate_design import simulate_design_file
 from embroidery_mcp.tools.validate_svg import validate_svg_file
 
 mcp = FastMCP("embroidery-mcp")
@@ -16,6 +17,12 @@ def validate_svg(path: str) -> dict[str, object]:
 def cleanup_svg(path: str, output_path: str | None = None) -> dict[str, object]:
     """Clean unsupported SVG elements and write an embroidery-friendlier SVG."""
     return cleanup_svg_file(path, output_path)
+
+
+@mcp.tool()
+def simulate_design(path: str) -> dict[str, object]:
+    """Estimate embroidery readiness from SVG structure without running Ink/Stitch."""
+    return simulate_design_file(path)
 
 
 def main() -> None:

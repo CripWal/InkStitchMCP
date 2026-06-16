@@ -16,7 +16,7 @@ Build an MCP server that helps Codex or Claude inspect and prepare artwork for e
 8. Preview generation
 9. Embroidery file export
 
-Phase 1 is intentionally smaller: a runnable MCP server with working SVG inspection and cleanup tools.
+Phase 1 is intentionally smaller: a runnable MCP server with working SVG inspection, cleanup, and readiness simulation tools.
 
 ## Current Scope
 
@@ -26,12 +26,12 @@ Implemented:
 - MCP stdio server
 - `validate_svg` tool
 - `cleanup_svg` tool
+- `simulate_design` tool
 - SVG validation tests
 - Example SVG files
 
 Deferred:
 
-- `simulate_design`
 - direct Inkscape or Ink/Stitch execution
 - preview generation
 - PES, DST, EXP, JEF, VP3 export
@@ -68,13 +68,31 @@ Run tests:
 uv run pytest
 ```
 
+Run the MCP smoke test:
+
+```bash
+/Users/chrisgutierrez/.local/bin/uv run embroidery-mcp-smoke
+```
+
 Run the MCP server:
 
 ```bash
-uv run embroidery-mcp
+/Users/chrisgutierrez/.local/bin/uv run embroidery-mcp
 ```
 
 The server uses stdio transport and is intended to be launched by an MCP client.
+
+Register with Codex:
+
+```bash
+codex mcp add embroidery-mcp -- /Users/chrisgutierrez/.local/bin/uv --directory /Users/chrisgutierrez/Projects/InkStitchMCP run embroidery-mcp
+```
+
+List configured Codex MCP servers:
+
+```bash
+codex mcp list
+```
 
 ## MCP Tool
 
@@ -146,6 +164,30 @@ The tool removes:
 - `title`
 - `desc`
 - empty groups with no attributes
+
+### `simulate_design`
+
+Input:
+
+```json
+{
+  "path": "examples/simple-text.svg"
+}
+```
+
+Output:
+
+```json
+{
+  "ready": false,
+  "estimated_stitches": 2050,
+  "color_sequence": ["#1f77b4", "#111111", "#d62728"],
+  "warnings": ["Path appears open; open paths may create running stitches or jump risks."],
+  "recommendations": ["Review open paths; close filled regions or mark intentional running stitches."]
+}
+```
+
+This is a pure-Python readiness simulation. It does not run Ink/Stitch yet.
 
 ## Example MCP Config
 

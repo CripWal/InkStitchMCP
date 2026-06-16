@@ -6,7 +6,7 @@ from embroidery_mcp.models.validation import SvgStats, ValidationResult
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
 SHAPE_TAGS = {"circle", "ellipse", "line", "path", "polygon", "polyline", "rect"}
 UNSUPPORTED_TAGS = {"foreignObject", "script"}
-COLOR_ATTRS = {"fill", "stroke", "color"}
+COLOR_ATTRS = ("fill", "stroke", "color")
 
 
 def validate_svg_file(path: str) -> ValidationResult:
