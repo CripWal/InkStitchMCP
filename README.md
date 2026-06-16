@@ -1,0 +1,167 @@
+# Embroidery MCP
+
+AI-assisted embroidery digitizing with Inkscape, Ink/Stitch, and MCP.
+
+## Goal
+
+Build an MCP server that helps Codex or Claude inspect and prepare artwork for embroidery workflows. The long-term workflow is:
+
+1. Image cleanup
+2. Background removal
+3. Color reduction
+4. Vectorization
+5. SVG cleanup
+6. Embroidery analysis
+7. Stitch assignment
+8. Preview generation
+9. Embroidery file export
+
+Phase 1 is intentionally smaller: a runnable MCP server with one working tool, `validate_svg`.
+
+## Current Scope
+
+Implemented:
+
+- Python project scaffold
+- MCP stdio server
+- `validate_svg` tool
+- SVG validation tests
+- Example SVG files
+
+Deferred:
+
+- `cleanup_svg`
+- `simulate_design`
+- direct Inkscape or Ink/Stitch execution
+- preview generation
+- PES, DST, EXP, JEF, VP3 export
+
+## Requirements
+
+- Python 3.12+
+- uv
+- Git
+
+Optional for later phases:
+
+- Inkscape
+- Ink/Stitch
+- Claude Desktop or Codex MCP configuration
+
+Verify local tools:
+
+```bash
+python --version
+uv --version
+git --version
+```
+
+## Setup
+
+```bash
+uv sync
+```
+
+Run tests:
+
+```bash
+uv run pytest
+```
+
+Run the MCP server:
+
+```bash
+uv run embroidery-mcp
+```
+
+The server uses stdio transport and is intended to be launched by an MCP client.
+
+## MCP Tool
+
+### `validate_svg`
+
+Input:
+
+```json
+{
+  "path": "examples/simple-text.svg"
+}
+```
+
+Output:
+
+```json
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "stats": {
+    "elements": 4,
+    "paths": 1,
+    "shapes": 2,
+    "colors": 2
+  }
+}
+```
+
+The tool checks:
+
+- file existence
+- XML parseability
+- SVG root element
+- element, path, shape, and color counts
+- obvious open path warnings
+- tiny object warnings
+- unsupported SVG feature warnings
+
+## Example MCP Config
+
+Use the absolute repo path for reliability:
+
+```json
+{
+  "mcpServers": {
+    "embroidery-mcp": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/Users/chrisgutierrez/Projects/InkStitchMCP",
+        "run",
+        "embroidery-mcp"
+      ]
+    }
+  }
+}
+```
+
+## Roadmap
+
+Phase 1:
+
+- `validate_svg`
+- `cleanup_svg`
+- `simulate_design`
+
+Phase 2:
+
+- `analyze_design(svg)`
+- warnings for tiny objects, excessive density, open paths, overlaps, and jump stitch risks
+
+Phase 3:
+
+- `assign_stitches(svg)`
+- fill, satin, and running stitch recommendations
+
+Phase 4:
+
+- `generate_preview(svg)`
+- PNG preview, stitch simulation, and color sequence
+
+Phase 5:
+
+- `export_embroidery(svg)`
+- PES, DST, EXP, JEF, and VP3 export
+
+## Disclaimer
+
+Embroidery digitizing is both technical and artistic. AI-generated designs should be reviewed and test-stitched before production use.
