@@ -35,8 +35,8 @@ def vectorize_image_file(
             "errors": ["No visible foreground pixels found after background removal."],
         }
 
-    quantized = _quantize(image, max_colors)
-    color_map = _color_map(quantized, image, background, background_tolerance)
+    palette = _foreground_palette(image, max_colors, background, background_tolerance)
+    color_map = _color_map(image, palette, background, background_tolerance)
     rects = _merged_rects(color_map, image.size)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(_svg(rects, image.size, input_path.name), encoding="utf-8")
@@ -114,10 +114,6 @@ def _input_error(input_path: Path, message: str) -> dict[str, object]:
     }
 
 
-def _quantize(image: Image.Image, max_colors: int) -> Image.Image:
-    return image.convert("RGB").quantize(colors=max_colors, method=Image.Quantize.MEDIANCUT).convert("RGB")
-
-
 def _has_visible_foreground(
     image: Image.Image,
     background: tuple[int, int, int, int] | None,
@@ -131,9 +127,25 @@ def _has_visible_foreground(
     return False
 
 
+def _foreground_palette(
+    image: Image.Image,
+    max_colors: int,
+    background: tuple[int, int, int, int] | None,
+    tolerance: int,
+) -> list[tuple[int, int, int]]:
+    buckets: Counter[tuple[int, int, int]] = Counter()
+    for y in range(image.height):
+        for x in range(image.width):
+            pixel = image.getpixel((x, y))
+            if pixel[3] == 0 or _is_background(pixel, background, tolerance):
+                continue
+            buckets[_bucket(pixel)] += 1
+    return [color for color, _count in buckets.most_common(max_colors)]
+
+
 def _color_map(
-    quantized: Image.Image,
     original: Image.Image,
+    palette: list[tuple[int, int, int]],
     background: tuple[int, int, int, int] | None,
     tolerance: int,
 ) -> dict[tuple[int, int], str]:
@@ -143,7 +155,7 @@ def _color_map(
             original_pixel = original.getpixel((x, y))
             if original_pixel[3] == 0 or _is_background(original_pixel, background, tolerance):
                 continue
-            colors[(x, y)] = _hex(quantized.getpixel((x, y)))
+            colors[(x, y)] = _hex(_nearest_color(original_pixel, palette))
     return colors
 
 
@@ -225,6 +237,23 @@ def _is_background(
     if background is None:
         return False
     return sum(abs(pixel[index] - background[index]) for index in range(3)) <= tolerance
+
+
+def _bucket(pixel: tuple[int, int, int, int]) -> tuple[int, int, int]:
+    bucket_size = 24
+    return tuple(min(255, round(pixel[index] / bucket_size) * bucket_size) for index in range(3))
+
+
+def _nearest_color(
+    pixel: tuple[int, int, int, int],
+    palette: list[tuple[int, int, int]],
+) -> tuple[int, int, int]:
+    if not palette:
+        return pixel[:3]
+    return min(
+        palette,
+        key=lambda color: sum((pixel[index] - color[index]) ** 2 for index in range(3)),
+    )
 
 
 def _hex(pixel: tuple[int, int, int] | tuple[int, int, int, int]) -> str:
