@@ -28,14 +28,16 @@ Implemented:
 - `cleanup_svg` tool
 - `simulate_design` tool
 - `check_environment` tool
+- `generate_preview` tool
+- `export_embroidery` tool
 - SVG validation tests
 - Example SVG files
 
 Deferred:
 
-- direct Inkscape or Ink/Stitch execution
-- preview generation
-- PES, DST, EXP, JEF, VP3 export
+- automatic stitch assignment
+- image cleanup and vectorization
+- richer design analysis
 
 ## Requirements
 
@@ -220,6 +222,55 @@ Output:
 
 This tool checks the local Mac app path for Inkscape and common user/app extension paths for Ink/Stitch.
 
+### `generate_preview`
+
+Input:
+
+```json
+{
+  "path": "examples/simple-text.svg",
+  "output_path": "examples/simple-text.png"
+}
+```
+
+Output:
+
+```json
+{
+  "generated": true,
+  "output_path": "examples/simple-text.png",
+  "format": "png",
+  "bytes": 1252,
+  "errors": []
+}
+```
+
+### `export_embroidery`
+
+Input:
+
+```json
+{
+  "path": "examples/simple-text.svg",
+  "output_path": "examples/simple-text.dst",
+  "file_format": "dst"
+}
+```
+
+Output:
+
+```json
+{
+  "exported": true,
+  "output_path": "examples/simple-text.dst",
+  "format": "dst",
+  "bytes": 1914,
+  "errors": []
+}
+```
+
+Supported formats: `dst`, `exp`, `jef`, `pes`, `vp3`.
+
 ## Example MCP Config
 
 Use the absolute repo path for reliability:
@@ -248,6 +299,8 @@ Phase 1:
 - `cleanup_svg`
 - `simulate_design`
 - `check_environment`
+- `generate_preview`
+- `export_embroidery`
 
 Phase 2:
 

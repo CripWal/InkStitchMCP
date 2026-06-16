@@ -2,6 +2,7 @@ from mcp.server.fastmcp import FastMCP
 
 from embroidery_mcp.tools.cleanup_svg import cleanup_svg_file
 from embroidery_mcp.tools.environment import check_environment as check_environment_tool
+from embroidery_mcp.tools.inkstitch import export_embroidery_file, generate_preview_file
 from embroidery_mcp.tools.simulate_design import simulate_design_file
 from embroidery_mcp.tools.validate_svg import validate_svg_file
 
@@ -30,6 +31,27 @@ def simulate_design(path: str) -> dict[str, object]:
 def check_environment() -> dict[str, object]:
     """Report available local embroidery dependencies."""
     return check_environment_tool()
+
+
+@mcp.tool()
+def generate_preview(
+    path: str,
+    output_path: str | None = None,
+    dpi: int = 300,
+    line_width: float = 0.3,
+) -> dict[str, object]:
+    """Generate a PNG embroidery preview using Ink/Stitch."""
+    return generate_preview_file(path, output_path, dpi, line_width)
+
+
+@mcp.tool()
+def export_embroidery(
+    path: str,
+    output_path: str | None = None,
+    file_format: str = "dst",
+) -> dict[str, object]:
+    """Export an embroidery machine file using Ink/Stitch."""
+    return export_embroidery_file(path, output_path, file_format)
 
 
 def main() -> None:
