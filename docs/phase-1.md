@@ -2,7 +2,7 @@
 
 ## Goal
 
-Create the smallest useful Embroidery MCP server: one stdio MCP server with working SVG validation, cleanup, readiness simulation, environment checks, preview generation, and embroidery export.
+Create a finished SVG-first Embroidery MCP v1: one stdio MCP server that cleans and analyzes SVG files, generates Ink/Stitch previews, exports DST/PES files, and writes operator reports.
 
 ## Milestones
 
@@ -11,12 +11,15 @@ Create the smallest useful Embroidery MCP server: one stdio MCP server with work
 3. `validate_svg` tool
 4. `cleanup_svg` tool
 5. `simulate_design` tool
-6. `check_environment` tool
-7. `generate_preview` tool
-8. `export_embroidery` tool
-9. MCP smoke test
-10. Tests and sample files
-11. README setup instructions
+6. `analyze_design` tool
+7. `check_environment` tool
+8. `generate_preview` tool
+9. `generate_stitch_plan` tool
+10. `export_embroidery` tool
+11. `create_operator_package` tool
+12. MCP smoke test
+13. Tests and sample files
+14. README setup instructions
 
 ## Local Verification
 
@@ -46,4 +49,4 @@ Start the server:
 
 ## Non-Goals
 
-This phase does not assign stitches automatically or vectorize bitmap artwork.
+This phase does not assign stitches automatically or vectorize bitmap artwork. The image pipeline comes after v1.

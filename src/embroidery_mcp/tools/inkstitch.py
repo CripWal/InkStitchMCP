@@ -45,6 +45,45 @@ def generate_preview_file(
     }
 
 
+def generate_stitch_plan_file(
+    path: str,
+    output_path: str | None = None,
+    layer_visibility: str = "hidden",
+    move_to_side: bool = False,
+    needle_points: bool = True,
+) -> dict[str, object]:
+    input_path = Path(path).expanduser()
+    destination = _default_output_path(input_path, output_path, "stitch-plan.svg")
+    validation_error = _validation_error(input_path)
+    if validation_error:
+        return validation_error
+
+    result = _run_inkstitch(
+        [
+            "--extension",
+            "stitch_plan_preview",
+            f"--layer-visibility={layer_visibility}",
+            f"--move-to-side={move_to_side}",
+            f"--needle-points={needle_points}",
+            str(input_path),
+        ]
+    )
+    if result["returncode"] != 0:
+        return _failure("generate_stitch_plan", input_path, destination, result)
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(result["stdout"])
+    return {
+        "generated": True,
+        "input_path": str(input_path),
+        "output_path": str(destination),
+        "format": "svg",
+        "bytes": destination.stat().st_size,
+        "warnings": result["warnings"],
+        "errors": [],
+    }
+
+
 def export_embroidery_file(
     path: str,
     output_path: str | None = None,
@@ -144,6 +183,10 @@ def _run_inkstitch(args: list[str]) -> dict[str, object]:
 def _default_output_path(input_path: Path, output_path: str | None, extension: str) -> Path:
     if output_path:
         return Path(output_path).expanduser()
+    if extension.startswith("."):
+        return input_path.with_name(f"{input_path.stem}{extension}")
+    if "." in extension:
+        return input_path.with_name(f"{input_path.stem}.{extension}")
     return input_path.with_suffix(f".{extension}")
 
 

@@ -16,7 +16,7 @@ Build an MCP server that helps Codex or Claude inspect and prepare artwork for e
 8. Preview generation
 9. Embroidery file export
 
-Phase 1 is intentionally smaller: a runnable MCP server with working SVG inspection, cleanup, and readiness simulation tools.
+V1 is SVG-first: provide an SVG and the MCP can clean it, analyze it, generate Ink/Stitch previews, export DST/PES files, and write operator reports. PNG/JPG image cleanup, background removal, color reduction, and vectorization are planned for a later image pipeline.
 
 ## Current Scope
 
@@ -27,9 +27,12 @@ Implemented:
 - `validate_svg` tool
 - `cleanup_svg` tool
 - `simulate_design` tool
+- `analyze_design` tool
 - `check_environment` tool
 - `generate_preview` tool
+- `generate_stitch_plan` tool
 - `export_embroidery` tool
+- `create_operator_package` tool
 - SVG validation tests
 - Example SVG files
 
@@ -37,7 +40,7 @@ Deferred:
 
 - automatic stitch assignment
 - image cleanup and vectorization
-- richer design analysis
+- thread palette matching
 
 ## Requirements
 
@@ -192,6 +195,18 @@ Output:
 
 This is a pure-Python readiness simulation. It does not run Ink/Stitch yet.
 
+### `analyze_design`
+
+Input:
+
+```json
+{
+  "path": "examples/simple-text.svg"
+}
+```
+
+Output includes object classification, color sequence, candidate counts, warnings, and operator recommendations. Stitch candidates are recommendations only; v1 does not write Ink/Stitch stitch parameters automatically.
+
 ### `check_environment`
 
 Input:
@@ -204,7 +219,7 @@ Output:
 
 ```json
 {
-  "ready_for_inkstitch": false,
+  "ready_for_inkstitch": true,
   "inkscape": {
     "available": true,
     "path": "/Applications/Inkscape.app/Contents/MacOS/inkscape",
@@ -214,7 +229,7 @@ Output:
     "available": true,
     "app_path": "/Users/chrisgutierrez/Library/Application Support/org.inkscape.Inkscape/config/inkscape/extensions/inkstitch/inkstitch.app",
     "binary_path": "/Users/chrisgutierrez/Library/Application Support/org.inkscape.Inkscape/config/inkscape/extensions/inkstitch/inkstitch.app/Contents/MacOS/inkstitch",
-    "match_count": 279
+    "match_count": 289
   },
   "recommendations": ["Environment is ready for Ink/Stitch-backed tools."]
 }
@@ -245,6 +260,28 @@ Output:
 }
 ```
 
+### `generate_stitch_plan`
+
+Input:
+
+```json
+{
+  "path": "examples/simple-text.svg",
+  "output_path": "examples/simple-text.stitch-plan.svg"
+}
+```
+
+Output:
+
+```json
+{
+  "generated": true,
+  "output_path": "examples/simple-text.stitch-plan.svg",
+  "format": "svg",
+  "errors": []
+}
+```
+
 ### `export_embroidery`
 
 Input:
@@ -269,7 +306,31 @@ Output:
 }
 ```
 
-Supported formats: `dst`, `exp`, `jef`, `pes`, `vp3`.
+V1 verifies `dst` and `pes`.
+
+### `create_operator_package`
+
+Input:
+
+```json
+{
+  "path": "examples/simple-text.svg",
+  "output_dir": "examples/simple-text-embroidery",
+  "formats": ["dst", "pes"]
+}
+```
+
+Output artifacts:
+
+- cleaned SVG
+- PNG preview
+- SVG stitch plan
+- DST file
+- PES file
+- `report.json`
+- `report.md`
+
+This is the main v1 workflow for operators.
 
 ## Example MCP Config
 
@@ -298,9 +359,22 @@ Phase 1:
 - `validate_svg`
 - `cleanup_svg`
 - `simulate_design`
+- `analyze_design`
 - `check_environment`
 - `generate_preview`
+- `generate_stitch_plan`
 - `export_embroidery`
+- `create_operator_package`
+
+Future image pipeline:
+
+- select PNG/JPG
+- remove background
+- reduce colors
+- vectorize in Inkscape
+- organize layers/colors
+- produce Ink/Stitch-ready SVG
+- run the v1 operator package workflow
 
 Phase 2:
 
