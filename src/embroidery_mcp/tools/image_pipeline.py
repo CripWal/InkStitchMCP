@@ -2,23 +2,30 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+import cv2
+import numpy as np
 from PIL import Image
 
 from embroidery_mcp.tools.operator_package import create_operator_package_file
 
 SUPPORTED_IMAGE_FORMATS = {".png", ".jpg", ".jpeg"}
+VECTOR_MODES = {"contours", "rectangles"}
 
 
 def vectorize_image_file(
     path: str,
     output_path: str | None = None,
     max_colors: int = 6,
-    max_dimension: int = 160,
+    max_dimension: int = 360,
     remove_background: bool = True,
     background_tolerance: int = 32,
+    vectorization_mode: str = "contours",
+    min_region_area: int = 20,
+    path_smoothing: float = 0.4,
+    merge_close_regions: bool = True,
 ) -> dict[str, object]:
     input_path = Path(path).expanduser()
-    validation_error = _validate_image_input(input_path, max_colors, max_dimension)
+    validation_error = _validate_image_input(input_path, max_colors, max_dimension, vectorization_mode, min_region_area, path_smoothing)
     if validation_error:
         return validation_error
 
@@ -36,19 +43,36 @@ def vectorize_image_file(
         }
 
     palette = _foreground_palette(image, max_colors, background, background_tolerance)
-    color_map = _color_map(image, palette, background, background_tolerance)
-    rects = _merged_rects(color_map, image.size)
+    if vectorization_mode == "rectangles":
+        return _vectorize_rectangles(input_path, destination, image, palette, background, background_tolerance)
+
+    paths = _contour_paths(image, palette, background, background_tolerance, min_region_area, path_smoothing, merge_close_regions)
+    if not paths:
+        fallback = _vectorize_rectangles(input_path, destination, image, palette, background, background_tolerance)
+        fallback["warnings"] = [*fallback["warnings"], "Contour vectorization produced no usable paths; rectangle fallback was used."]
+        return fallback
+
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(_svg(rects, image.size, input_path.name), encoding="utf-8")
+    destination.write_text(_path_svg(paths, image.size, input_path.name), encoding="utf-8")
+    path_count = sum(len(item["paths"]) for item in paths)
+    removed_regions = sum(int(item["removed_regions"]) for item in paths)
 
     return {
         "vectorized": True,
         "input_path": str(input_path),
         "output_path": str(destination),
         "image_size": {"width": image.size[0], "height": image.size[1]},
-        "colors": sorted({rect["color"] for rect in rects}),
-        "rectangles": len(rects),
-        "warnings": _vector_warnings(len(rects)),
+        "colors": [str(item["color"]) for item in paths],
+        "vectorization_mode": "contours",
+        "paths": path_count,
+        "rectangles": 0,
+        "removed_small_regions": removed_regions,
+        "settings": {
+            "min_region_area": min_region_area,
+            "path_smoothing": path_smoothing,
+            "merge_close_regions": merge_close_regions,
+        },
+        "warnings": _contour_warnings(path_count, removed_regions),
         "errors": [],
     }
 
@@ -58,9 +82,13 @@ def create_image_operator_package_file(
     output_dir: str | None = None,
     formats: list[str] | None = None,
     max_colors: int = 6,
-    max_dimension: int = 160,
+    max_dimension: int = 360,
     remove_background: bool = True,
     background_tolerance: int = 32,
+    vectorization_mode: str = "contours",
+    min_region_area: int = 20,
+    path_smoothing: float = 0.4,
+    merge_close_regions: bool = True,
 ) -> dict[str, object]:
     input_path = Path(path).expanduser()
     destination = Path(output_dir).expanduser() if output_dir else input_path.with_name(f"{input_path.stem}-embroidery")
@@ -73,6 +101,10 @@ def create_image_operator_package_file(
         max_dimension=max_dimension,
         remove_background=remove_background,
         background_tolerance=background_tolerance,
+        vectorization_mode=vectorization_mode,
+        min_region_area=min_region_area,
+        path_smoothing=path_smoothing,
+        merge_close_regions=merge_close_regions,
     )
     if not vectorized["vectorized"]:
         return {
@@ -90,7 +122,14 @@ def create_image_operator_package_file(
     return package
 
 
-def _validate_image_input(input_path: Path, max_colors: int, max_dimension: int) -> dict[str, object] | None:
+def _validate_image_input(
+    input_path: Path,
+    max_colors: int,
+    max_dimension: int,
+    vectorization_mode: str,
+    min_region_area: int,
+    path_smoothing: float,
+) -> dict[str, object] | None:
     if not input_path.exists():
         return _input_error(input_path, f"File not found: {input_path}")
     if not input_path.is_file():
@@ -101,6 +140,12 @@ def _validate_image_input(input_path: Path, max_colors: int, max_dimension: int)
         return _input_error(input_path, "max_colors must be between 2 and 16.")
     if not 32 <= max_dimension <= 512:
         return _input_error(input_path, "max_dimension must be between 32 and 512.")
+    if vectorization_mode not in VECTOR_MODES:
+        return _input_error(input_path, "vectorization_mode must be one of: contours, rectangles.")
+    if min_region_area < 0:
+        return _input_error(input_path, "min_region_area must be zero or greater.")
+    if not 0 <= path_smoothing <= 10:
+        return _input_error(input_path, "path_smoothing must be between 0 and 10.")
     return None
 
 
@@ -198,6 +243,134 @@ def _row_runs(
     return runs
 
 
+def _vectorize_rectangles(
+    input_path: Path,
+    destination: Path,
+    image: Image.Image,
+    palette: list[tuple[int, int, int]],
+    background: tuple[int, int, int, int] | None,
+    background_tolerance: int,
+) -> dict[str, object]:
+    color_map = _color_map(image, palette, background, background_tolerance)
+    rects = _merged_rects(color_map, image.size)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(_svg(rects, image.size, input_path.name), encoding="utf-8")
+
+    return {
+        "vectorized": True,
+        "input_path": str(input_path),
+        "output_path": str(destination),
+        "image_size": {"width": image.size[0], "height": image.size[1]},
+        "colors": sorted({rect["color"] for rect in rects}),
+        "vectorization_mode": "rectangles",
+        "paths": 0,
+        "rectangles": len(rects),
+        "removed_small_regions": 0,
+        "warnings": _vector_warnings(len(rects)),
+        "errors": [],
+    }
+
+
+def _contour_paths(
+    image: Image.Image,
+    palette: list[tuple[int, int, int]],
+    background: tuple[int, int, int, int] | None,
+    background_tolerance: int,
+    min_region_area: int,
+    path_smoothing: float,
+    merge_close_regions: bool,
+) -> list[dict[str, object]]:
+    assignments = _palette_assignments(image, palette, background, background_tolerance)
+    kernel = np.ones((3, 3), np.uint8)
+    groups: list[dict[str, object]] = []
+    for index, color in enumerate(palette):
+        mask = np.where(assignments == index, 255, 0).astype(np.uint8)
+        if merge_close_regions:
+            mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel, iterations=1)
+            mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=1)
+        contours, _hierarchy = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        paths: list[dict[str, object]] = []
+        removed_regions = 0
+        total_area = 0.0
+        for contour in contours:
+            area = cv2.contourArea(contour)
+            if area < min_region_area:
+                removed_regions += 1
+                continue
+            perimeter = cv2.arcLength(contour, True)
+            epsilon = perimeter * (path_smoothing / 100)
+            simplified = cv2.approxPolyDP(contour, epsilon, True)
+            path = _contour_path(simplified)
+            if path:
+                paths.append({"d": path, "area": area})
+                total_area += area
+        if paths:
+            groups.append(
+                {
+                    "color": _hex(color),
+                    "paths": sorted(paths, key=lambda item: float(item["area"]), reverse=True),
+                    "removed_regions": removed_regions,
+                    "total_area": total_area,
+                }
+            )
+    return sorted(groups, key=lambda item: float(item["total_area"]), reverse=True)
+
+
+def _palette_assignments(
+    image: Image.Image,
+    palette: list[tuple[int, int, int]],
+    background: tuple[int, int, int, int] | None,
+    tolerance: int,
+) -> np.ndarray:
+    assignments = np.full((image.height, image.width), -1, dtype=np.int16)
+    pixels = np.array(image)
+    nearest: dict[tuple[int, int, int, int], int] = {}
+    for y in range(image.height):
+        for x in range(image.width):
+            pixel = tuple(int(value) for value in pixels[y, x])
+            if pixel[3] == 0 or _is_background(pixel, background, tolerance):
+                continue
+            if pixel not in nearest:
+                nearest[pixel] = palette.index(_nearest_color(pixel, palette))
+            assignments[y, x] = nearest[pixel]
+    return assignments
+
+
+def _contour_path(contour: np.ndarray) -> str | None:
+    points = contour.reshape(-1, 2).astype(float)
+    if len(points) < 3:
+        return None
+    if len(points) == 3:
+        commands = [f"M {_format_number(points[0][0])} {_format_number(points[0][1])}"]
+        commands.extend(f"L {_format_number(point[0])} {_format_number(point[1])}" for point in points[1:])
+        commands.append("Z")
+        return " ".join(commands)
+
+    commands = [f"M {_format_number(points[0][0])} {_format_number(points[0][1])}"]
+    for index in range(len(points)):
+        p0 = points[index - 1]
+        p1 = points[index]
+        p2 = points[(index + 1) % len(points)]
+        p3 = points[(index + 2) % len(points)]
+        c1 = p1 + (p2 - p0) / 6
+        c2 = p2 - (p3 - p1) / 6
+        commands.append(
+            "C "
+            f"{_format_number(c1[0])} {_format_number(c1[1])} "
+            f"{_format_number(c2[0])} {_format_number(c2[1])} "
+            f"{_format_number(p2[0])} {_format_number(p2[1])}"
+        )
+    commands.append("Z")
+    return " ".join(commands)
+
+
+def _format_number(value: float | int) -> str:
+    number = float(value)
+    if number.is_integer():
+        return str(int(number))
+    return f"{number:.2f}".rstrip("0").rstrip(".")
+
+
 def _svg(rects: list[dict[str, object]], size: tuple[int, int], source_name: str) -> str:
     width, height = size
     grouped: dict[str, list[dict[str, object]]] = defaultdict(list)
@@ -214,6 +387,23 @@ def _svg(rects: list[dict[str, object]], size: tuple[int, int], source_name: str
             lines.append(
                 f'    <rect x="{rect["x"]}" y="{rect["y"]}" width="{rect["width"]}" height="{rect["height"]}" fill="{color}" stroke="none"/>'
             )
+        lines.append("  </g>")
+    lines.append("</svg>")
+    return "\n".join(lines) + "\n"
+
+
+def _path_svg(paths: list[dict[str, object]], size: tuple[int, int], source_name: str) -> str:
+    width, height = size
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="{width}mm" height="{height}mm" viewBox="0 0 {width} {height}">',
+        f'  <title>Vectorized embroidery source: {escape(source_name)}</title>',
+    ]
+    for index, group in enumerate(paths):
+        color = str(group["color"])
+        lines.append(f'  <g id="color-{index}" inkscape:groupmode="layer" inkscape:label="{color}">')
+        for path in group["paths"]:
+            lines.append(f'    <path d="{path["d"]}" fill="{color}" stroke="none"/>')
         lines.append("  </g>")
     lines.append("</svg>")
     return "\n".join(lines) + "\n"
@@ -264,3 +454,12 @@ def _vector_warnings(rect_count: int) -> list[str]:
     if rect_count > 2500:
         return ["Vectorized image has many small regions; simplify artwork or reduce max_dimension before production stitching."]
     return []
+
+
+def _contour_warnings(path_count: int, removed_regions: int) -> list[str]:
+    warnings: list[str] = []
+    if path_count > 250:
+        warnings.append("Vectorized image contains many paths. Use fewer colors, more smoothing, or a smaller max_dimension for easier digitizing.")
+    if removed_regions:
+        warnings.append(f"Removed {removed_regions} tiny regions below the minimum stitchable area.")
+    return warnings

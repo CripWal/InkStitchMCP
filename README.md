@@ -344,8 +344,12 @@ Input:
   "path": "examples/simple-logo.png",
   "output_path": "examples/simple-logo.vectorized.svg",
   "max_colors": 6,
-  "max_dimension": 160,
-  "remove_background": true
+  "max_dimension": 360,
+  "remove_background": true,
+  "vectorization_mode": "contours",
+  "min_region_area": 20,
+  "path_smoothing": 0.4,
+  "merge_close_regions": true
 }
 ```
 
@@ -356,12 +360,14 @@ Output:
   "vectorized": true,
   "output_path": "examples/simple-logo.vectorized.svg",
   "colors": ["#1f77b4", "#d62728"],
-  "rectangles": 42,
+  "vectorization_mode": "contours",
+  "paths": 2,
+  "rectangles": 0,
   "errors": []
 }
 ```
 
-This creates a layered SVG with one Inkscape layer per reduced color. It is intended for logos and flat artwork first; complex photos may need manual cleanup.
+This creates a layered SVG with one Inkscape layer per reduced color. V2 defaults to OpenCV contour tracing so logos and cartoon artwork become smooth paths instead of rectangle mosaics. Use `vectorization_mode: "rectangles"` only when you need the v1 fallback behavior.
 
 ### `create_image_operator_package`
 
@@ -373,7 +379,7 @@ Input:
   "output_dir": "examples/simple-logo-embroidery",
   "formats": ["dst", "pes"],
   "max_colors": 6,
-  "max_dimension": 160
+  "max_dimension": 360
 }
 ```
 

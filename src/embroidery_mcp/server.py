@@ -91,12 +91,27 @@ def vectorize_image(
     path: str,
     output_path: str | None = None,
     max_colors: int = 6,
-    max_dimension: int = 160,
+    max_dimension: int = 360,
     remove_background: bool = True,
     background_tolerance: int = 32,
+    vectorization_mode: str = "contours",
+    min_region_area: int = 20,
+    path_smoothing: float = 0.4,
+    merge_close_regions: bool = True,
 ) -> dict[str, object]:
     """Convert a PNG/JPG image into a layered, color-reduced SVG."""
-    return vectorize_image_file(path, output_path, max_colors, max_dimension, remove_background, background_tolerance)
+    return vectorize_image_file(
+        path,
+        output_path,
+        max_colors,
+        max_dimension,
+        remove_background,
+        background_tolerance,
+        vectorization_mode,
+        min_region_area,
+        path_smoothing,
+        merge_close_regions,
+    )
 
 
 @mcp.tool()
@@ -105,9 +120,13 @@ def create_image_operator_package(
     output_dir: str | None = None,
     formats: list[str] | None = None,
     max_colors: int = 6,
-    max_dimension: int = 160,
+    max_dimension: int = 360,
     remove_background: bool = True,
     background_tolerance: int = 32,
+    vectorization_mode: str = "contours",
+    min_region_area: int = 20,
+    path_smoothing: float = 0.4,
+    merge_close_regions: bool = True,
 ) -> dict[str, object]:
     """Vectorize a PNG/JPG image, then create embroidery operator artifacts."""
     return create_image_operator_package_file(
@@ -118,6 +137,10 @@ def create_image_operator_package(
         max_dimension,
         remove_background,
         background_tolerance,
+        vectorization_mode,
+        min_region_area,
+        path_smoothing,
+        merge_close_regions,
     )
 
 
