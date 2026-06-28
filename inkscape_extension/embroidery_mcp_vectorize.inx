@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension">
+  <name>Vectorize Selected Image</name>
+  <id>org.cripwal.embroidery-mcp.vectorize</id>
+  <param name="tab" type="notebook">
+    <page name="vectorize" gui-text="Vectorize">
+      <label appearance="header">VTracer artwork conversion</label>
+      <label>Select one imported PNG or JPG image before running this extension.</label>
+      <param name="max_dimension" type="int" min="64" max="2048" gui-text="Maximum trace dimension">512</param>
+      <param name="remove_background" type="bool" gui-text="Remove corner background">true</param>
+      <param name="background_tolerance" type="int" min="0" max="255" gui-text="Background tolerance">32</param>
+      <param name="filter_speckle" type="int" min="0" max="128" gui-text="Remove regions smaller than">8</param>
+      <param name="color_precision" type="int" min="1" max="8" gui-text="Color precision">6</param>
+      <param name="layer_difference" type="int" min="0" max="255" gui-text="Color layer difference">16</param>
+      <param name="hierarchical" type="optiongroup" appearance="combo" gui-text="Layer strategy">
+        <option value="stacked">Stacked</option>
+        <option value="cutout">Cutout</option>
+      </param>
+      <param name="curve_mode" type="optiongroup" appearance="combo" gui-text="Path style">
+        <option value="spline">Smooth splines</option>
+        <option value="polygon">Polygons</option>
+      </param>
+      <param name="replace_image" type="bool" gui-text="Replace selected image">true</param>
+    </page>
+    <page name="about" gui-text="About">
+      <label appearance="header">Embroidery MCP</label>
+      <label>Local raster-to-vector conversion powered by VTracer. The resulting color layers remain editable in Inkscape and can be prepared with Ink/Stitch.</label>
+    </page>
+  </param>
+  <effect needs-live-preview="false">
+    <object-type>all</object-type>
+    <effects-menu>
+      <submenu name="Embroidery MCP"/>
+    </effects-menu>
+  </effect>
+  <script>
+    <command location="inx" interpreter="python">embroidery_mcp_vectorize.py</command>
+  </script>
+</inkscape-extension>

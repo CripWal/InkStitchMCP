@@ -7,25 +7,58 @@ import numpy as np
 from PIL import Image
 
 from embroidery_mcp.tools.operator_package import create_operator_package_file
+from embroidery_mcp.vtracer_engine import vectorize_with_vtracer
 
 SUPPORTED_IMAGE_FORMATS = {".png", ".jpg", ".jpeg"}
-VECTOR_MODES = {"contours", "rectangles"}
+VECTOR_MODES = {"vtracer", "artwork", "contours", "rectangles"}
+VISUAL_MODES = {"artwork"}
 
 
 def vectorize_image_file(
     path: str,
     output_path: str | None = None,
-    max_colors: int = 6,
+    max_colors: int = 10,
     max_dimension: int = 360,
     remove_background: bool = True,
     background_tolerance: int = 32,
-    vectorization_mode: str = "contours",
+    vectorization_mode: str = "vtracer",
+    visual_mode: str = "artwork",
     min_region_area: int = 20,
     path_smoothing: float = 0.4,
     merge_close_regions: bool = True,
+    linework_threshold: int = 104,
+    linework_saturation_max: int = 96,
+    linework_min_area: int = 10,
+    fill_min_area: int = 20,
+    linework_smoothing: float = 0.25,
+    fill_smoothing: float = 0.4,
+    vtracer_hierarchical: str = "stacked",
+    vtracer_curve_mode: str = "spline",
+    vtracer_filter_speckle: int = 8,
+    vtracer_color_precision: int = 6,
+    vtracer_layer_difference: int = 16,
 ) -> dict[str, object]:
     input_path = Path(path).expanduser()
-    validation_error = _validate_image_input(input_path, max_colors, max_dimension, vectorization_mode, min_region_area, path_smoothing)
+    validation_error = _validate_image_input(
+        input_path,
+        max_colors,
+        max_dimension,
+        vectorization_mode,
+        visual_mode,
+        min_region_area,
+        path_smoothing,
+        linework_threshold,
+        linework_saturation_max,
+        linework_min_area,
+        fill_min_area,
+        linework_smoothing,
+        fill_smoothing,
+        vtracer_hierarchical,
+        vtracer_curve_mode,
+        vtracer_filter_speckle,
+        vtracer_color_precision,
+        vtracer_layer_difference,
+    )
     if validation_error:
         return validation_error
 
@@ -41,6 +74,42 @@ def vectorize_image_file(
             "warnings": [],
             "errors": ["No visible foreground pixels found after background removal."],
         }
+
+    if vectorization_mode == "vtracer":
+        try:
+            return vectorize_with_vtracer(
+                input_path,
+                destination,
+                max_dimension,
+                remove_background,
+                background_tolerance,
+                hierarchical=vtracer_hierarchical,
+                curve_mode=vtracer_curve_mode,
+                filter_speckle=vtracer_filter_speckle,
+                color_precision=vtracer_color_precision,
+                layer_difference=vtracer_layer_difference,
+            )
+        except (OSError, RuntimeError, ValueError) as error:
+            return _input_error(input_path, f"VTracer failed: {error}")
+
+    if vectorization_mode == "artwork":
+        artwork = _vectorize_artwork(
+            input_path,
+            destination,
+            image,
+            max_colors,
+            background,
+            background_tolerance,
+            linework_threshold,
+            linework_saturation_max,
+            linework_min_area,
+            fill_min_area,
+            linework_smoothing,
+            fill_smoothing,
+            merge_close_regions,
+        )
+        if artwork["vectorized"]:
+            return artwork
 
     palette = _foreground_palette(image, max_colors, background, background_tolerance)
     if vectorization_mode == "rectangles":
@@ -81,14 +150,26 @@ def create_image_operator_package_file(
     path: str,
     output_dir: str | None = None,
     formats: list[str] | None = None,
-    max_colors: int = 6,
+    max_colors: int = 10,
     max_dimension: int = 360,
     remove_background: bool = True,
     background_tolerance: int = 32,
-    vectorization_mode: str = "contours",
+    vectorization_mode: str = "vtracer",
+    visual_mode: str = "artwork",
     min_region_area: int = 20,
     path_smoothing: float = 0.4,
     merge_close_regions: bool = True,
+    linework_threshold: int = 104,
+    linework_saturation_max: int = 96,
+    linework_min_area: int = 10,
+    fill_min_area: int = 20,
+    linework_smoothing: float = 0.25,
+    fill_smoothing: float = 0.4,
+    vtracer_hierarchical: str = "stacked",
+    vtracer_curve_mode: str = "spline",
+    vtracer_filter_speckle: int = 8,
+    vtracer_color_precision: int = 6,
+    vtracer_layer_difference: int = 16,
 ) -> dict[str, object]:
     input_path = Path(path).expanduser()
     destination = Path(output_dir).expanduser() if output_dir else input_path.with_name(f"{input_path.stem}-embroidery")
@@ -102,9 +183,21 @@ def create_image_operator_package_file(
         remove_background=remove_background,
         background_tolerance=background_tolerance,
         vectorization_mode=vectorization_mode,
+        visual_mode=visual_mode,
         min_region_area=min_region_area,
         path_smoothing=path_smoothing,
         merge_close_regions=merge_close_regions,
+        linework_threshold=linework_threshold,
+        linework_saturation_max=linework_saturation_max,
+        linework_min_area=linework_min_area,
+        fill_min_area=fill_min_area,
+        linework_smoothing=linework_smoothing,
+        fill_smoothing=fill_smoothing,
+        vtracer_hierarchical=vtracer_hierarchical,
+        vtracer_curve_mode=vtracer_curve_mode,
+        vtracer_filter_speckle=vtracer_filter_speckle,
+        vtracer_color_precision=vtracer_color_precision,
+        vtracer_layer_difference=vtracer_layer_difference,
     )
     if not vectorized["vectorized"]:
         return {
@@ -127,8 +220,20 @@ def _validate_image_input(
     max_colors: int,
     max_dimension: int,
     vectorization_mode: str,
+    visual_mode: str,
     min_region_area: int,
     path_smoothing: float,
+    linework_threshold: int,
+    linework_saturation_max: int,
+    linework_min_area: int,
+    fill_min_area: int,
+    linework_smoothing: float,
+    fill_smoothing: float,
+    vtracer_hierarchical: str,
+    vtracer_curve_mode: str,
+    vtracer_filter_speckle: int,
+    vtracer_color_precision: int,
+    vtracer_layer_difference: int,
 ) -> dict[str, object] | None:
     if not input_path.exists():
         return _input_error(input_path, f"File not found: {input_path}")
@@ -138,14 +243,38 @@ def _validate_image_input(
         return _input_error(input_path, f"Unsupported image format: {input_path.suffix}")
     if not 2 <= max_colors <= 16:
         return _input_error(input_path, "max_colors must be between 2 and 16.")
-    if not 32 <= max_dimension <= 512:
-        return _input_error(input_path, "max_dimension must be between 32 and 512.")
+    if not 32 <= max_dimension <= 2048:
+        return _input_error(input_path, "max_dimension must be between 32 and 2048.")
     if vectorization_mode not in VECTOR_MODES:
-        return _input_error(input_path, "vectorization_mode must be one of: contours, rectangles.")
+        return _input_error(input_path, "vectorization_mode must be one of: vtracer, artwork, contours, rectangles.")
+    if visual_mode not in VISUAL_MODES:
+        return _input_error(input_path, "visual_mode must be artwork.")
     if min_region_area < 0:
         return _input_error(input_path, "min_region_area must be zero or greater.")
     if not 0 <= path_smoothing <= 10:
         return _input_error(input_path, "path_smoothing must be between 0 and 10.")
+    if not 0 <= linework_threshold <= 255:
+        return _input_error(input_path, "linework_threshold must be between 0 and 255.")
+    if not 0 <= linework_saturation_max <= 255:
+        return _input_error(input_path, "linework_saturation_max must be between 0 and 255.")
+    if linework_min_area < 0:
+        return _input_error(input_path, "linework_min_area must be zero or greater.")
+    if fill_min_area < 0:
+        return _input_error(input_path, "fill_min_area must be zero or greater.")
+    if not 0 <= linework_smoothing <= 10:
+        return _input_error(input_path, "linework_smoothing must be between 0 and 10.")
+    if not 0 <= fill_smoothing <= 10:
+        return _input_error(input_path, "fill_smoothing must be between 0 and 10.")
+    if vtracer_hierarchical not in {"stacked", "cutout"}:
+        return _input_error(input_path, "vtracer_hierarchical must be stacked or cutout.")
+    if vtracer_curve_mode not in {"spline", "polygon", "none"}:
+        return _input_error(input_path, "vtracer_curve_mode must be spline, polygon, or none.")
+    if not 0 <= vtracer_filter_speckle <= 128:
+        return _input_error(input_path, "vtracer_filter_speckle must be between 0 and 128.")
+    if not 1 <= vtracer_color_precision <= 8:
+        return _input_error(input_path, "vtracer_color_precision must be between 1 and 8.")
+    if not 0 <= vtracer_layer_difference <= 255:
+        return _input_error(input_path, "vtracer_layer_difference must be between 0 and 255.")
     return None
 
 
@@ -177,10 +306,13 @@ def _foreground_palette(
     max_colors: int,
     background: tuple[int, int, int, int] | None,
     tolerance: int,
+    excluded_mask: np.ndarray | None = None,
 ) -> list[tuple[int, int, int]]:
     buckets: Counter[tuple[int, int, int]] = Counter()
     for y in range(image.height):
         for x in range(image.width):
+            if excluded_mask is not None and excluded_mask[y, x]:
+                continue
             pixel = image.getpixel((x, y))
             if pixel[3] == 0 or _is_background(pixel, background, tolerance):
                 continue
@@ -271,6 +403,92 @@ def _vectorize_rectangles(
     }
 
 
+def _vectorize_artwork(
+    input_path: Path,
+    destination: Path,
+    image: Image.Image,
+    max_colors: int,
+    background: tuple[int, int, int, int] | None,
+    background_tolerance: int,
+    linework_threshold: int,
+    linework_saturation_max: int,
+    linework_min_area: int,
+    fill_min_area: int,
+    linework_smoothing: float,
+    fill_smoothing: float,
+    merge_close_regions: bool,
+) -> dict[str, object]:
+    foreground = _foreground_mask(image, background, background_tolerance)
+    linework_mask = _linework_mask(image, foreground, linework_threshold, linework_saturation_max)
+    if merge_close_regions:
+        linework_mask = _clean_mask(linework_mask, close_iterations=1, open_iterations=0)
+
+    palette = _foreground_palette(image, max_colors, background, background_tolerance, excluded_mask=linework_mask)
+    if not palette:
+        return _input_error(input_path, "No fill colors found after linework extraction.")
+
+    fill_groups = _contour_paths(
+        image,
+        palette,
+        background,
+        background_tolerance,
+        fill_min_area,
+        fill_smoothing,
+        merge_close_regions,
+        excluded_mask=linework_mask,
+    )
+    linework_color = _dominant_mask_color(image, linework_mask) or (64, 64, 64)
+    linework_group = _mask_path_group(
+        linework_mask,
+        _hex(linework_color),
+        "linework",
+        linework_min_area,
+        linework_smoothing,
+    )
+    groups = [*fill_groups]
+    linework_paths = 0
+    linework_removed = 0
+    if linework_group:
+        groups.append(linework_group)
+        linework_paths = len(linework_group["paths"])
+        linework_removed = int(linework_group["removed_regions"])
+    if not groups:
+        return _input_error(input_path, "Artwork vectorization produced no usable paths.")
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(_path_svg(groups, image.size, input_path.name), encoding="utf-8")
+    fill_paths = sum(len(item["paths"]) for item in fill_groups)
+    fill_removed = sum(int(item["removed_regions"]) for item in fill_groups)
+    total_paths = fill_paths + linework_paths
+    removed_regions = fill_removed + linework_removed
+
+    return {
+        "vectorized": True,
+        "input_path": str(input_path),
+        "output_path": str(destination),
+        "image_size": {"width": image.size[0], "height": image.size[1]},
+        "colors": [str(item["color"]) for item in groups],
+        "vectorization_mode": "artwork",
+        "visual_mode": "artwork",
+        "paths": total_paths,
+        "fill_paths": fill_paths,
+        "linework_paths": linework_paths,
+        "rectangles": 0,
+        "removed_small_regions": removed_regions,
+        "settings": {
+            "linework_threshold": linework_threshold,
+            "linework_saturation_max": linework_saturation_max,
+            "linework_min_area": linework_min_area,
+            "fill_min_area": fill_min_area,
+            "linework_smoothing": linework_smoothing,
+            "fill_smoothing": fill_smoothing,
+            "merge_close_regions": merge_close_regions,
+        },
+        "warnings": _artwork_warnings(total_paths, removed_regions, linework_paths),
+        "errors": [],
+    }
+
+
 def _contour_paths(
     image: Image.Image,
     palette: list[tuple[int, int, int]],
@@ -279,8 +497,9 @@ def _contour_paths(
     min_region_area: int,
     path_smoothing: float,
     merge_close_regions: bool,
+    excluded_mask: np.ndarray | None = None,
 ) -> list[dict[str, object]]:
-    assignments = _palette_assignments(image, palette, background, background_tolerance)
+    assignments = _palette_assignments(image, palette, background, background_tolerance, excluded_mask)
     kernel = np.ones((3, 3), np.uint8)
     groups: list[dict[str, object]] = []
     for index, color in enumerate(palette):
@@ -308,6 +527,7 @@ def _contour_paths(
             groups.append(
                 {
                     "color": _hex(color),
+                    "label": f"fill {_hex(color)}",
                     "paths": sorted(paths, key=lambda item: float(item["area"]), reverse=True),
                     "removed_regions": removed_regions,
                     "total_area": total_area,
@@ -316,17 +536,100 @@ def _contour_paths(
     return sorted(groups, key=lambda item: float(item["total_area"]), reverse=True)
 
 
+def _mask_path_group(
+    mask: np.ndarray,
+    color: str,
+    label: str,
+    min_region_area: int,
+    path_smoothing: float,
+) -> dict[str, object] | None:
+    contours, _hierarchy = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    paths: list[dict[str, object]] = []
+    removed_regions = 0
+    total_area = 0.0
+    for contour in contours:
+        area = cv2.contourArea(contour)
+        if area < min_region_area:
+            removed_regions += 1
+            continue
+        perimeter = cv2.arcLength(contour, True)
+        epsilon = perimeter * (path_smoothing / 100)
+        simplified = cv2.approxPolyDP(contour, epsilon, True)
+        path = _contour_path(simplified)
+        if path:
+            paths.append({"d": path, "area": area})
+            total_area += area
+    if not paths:
+        return None
+    return {
+        "color": color,
+        "label": label,
+        "paths": sorted(paths, key=lambda item: float(item["area"]), reverse=True),
+        "removed_regions": removed_regions,
+        "total_area": total_area,
+    }
+
+
+def _foreground_mask(
+    image: Image.Image,
+    background: tuple[int, int, int, int] | None,
+    tolerance: int,
+) -> np.ndarray:
+    mask = np.zeros((image.height, image.width), dtype=bool)
+    pixels = np.array(image)
+    for y in range(image.height):
+        for x in range(image.width):
+            pixel = tuple(int(value) for value in pixels[y, x])
+            mask[y, x] = pixel[3] > 0 and not _is_background(pixel, background, tolerance)
+    return mask
+
+
+def _linework_mask(image: Image.Image, foreground: np.ndarray, threshold: int, saturation_max: int) -> np.ndarray:
+    pixels = np.array(image)
+    rgb = pixels[:, :, :3].astype(np.float32)
+    luminance = (0.299 * rgb[:, :, 0]) + (0.587 * rgb[:, :, 1]) + (0.114 * rgb[:, :, 2])
+    saturation = rgb.max(axis=2) - rgb.min(axis=2)
+    dark = luminance <= threshold
+    muted = saturation <= saturation_max
+    return np.logical_and(foreground, np.logical_and(dark, muted))
+
+
+def _clean_mask(mask: np.ndarray, close_iterations: int = 1, open_iterations: int = 1) -> np.ndarray:
+    kernel = np.ones((3, 3), np.uint8)
+    cleaned = np.where(mask, 255, 0).astype(np.uint8)
+    if close_iterations:
+        cleaned = cv2.morphologyEx(cleaned, cv2.MORPH_CLOSE, kernel, iterations=close_iterations)
+    if open_iterations:
+        cleaned = cv2.morphologyEx(cleaned, cv2.MORPH_OPEN, kernel, iterations=open_iterations)
+    return cleaned > 0
+
+
+def _dominant_mask_color(image: Image.Image, mask: np.ndarray) -> tuple[int, int, int] | None:
+    buckets: Counter[tuple[int, int, int]] = Counter()
+    pixels = np.array(image)
+    for y in range(image.height):
+        for x in range(image.width):
+            if mask[y, x]:
+                buckets[_bucket(tuple(int(value) for value in pixels[y, x]))] += 1
+    if not buckets:
+        return None
+    return buckets.most_common(1)[0][0]
+
+
 def _palette_assignments(
     image: Image.Image,
     palette: list[tuple[int, int, int]],
     background: tuple[int, int, int, int] | None,
     tolerance: int,
+    excluded_mask: np.ndarray | None = None,
 ) -> np.ndarray:
     assignments = np.full((image.height, image.width), -1, dtype=np.int16)
     pixels = np.array(image)
     nearest: dict[tuple[int, int, int, int], int] = {}
     for y in range(image.height):
         for x in range(image.width):
+            if excluded_mask is not None and excluded_mask[y, x]:
+                continue
             pixel = tuple(int(value) for value in pixels[y, x])
             if pixel[3] == 0 or _is_background(pixel, background, tolerance):
                 continue
@@ -401,7 +704,8 @@ def _path_svg(paths: list[dict[str, object]], size: tuple[int, int], source_name
     ]
     for index, group in enumerate(paths):
         color = str(group["color"])
-        lines.append(f'  <g id="color-{index}" inkscape:groupmode="layer" inkscape:label="{color}">')
+        label = escape(str(group.get("label", color)))
+        lines.append(f'  <g id="color-{index}" inkscape:groupmode="layer" inkscape:label="{label}">')
         for path in group["paths"]:
             lines.append(f'    <path d="{path["d"]}" fill="{color}" stroke="none"/>')
         lines.append("  </g>")
@@ -462,4 +766,11 @@ def _contour_warnings(path_count: int, removed_regions: int) -> list[str]:
         warnings.append("Vectorized image contains many paths. Use fewer colors, more smoothing, or a smaller max_dimension for easier digitizing.")
     if removed_regions:
         warnings.append(f"Removed {removed_regions} tiny regions below the minimum stitchable area.")
+    return warnings
+
+
+def _artwork_warnings(path_count: int, removed_regions: int, linework_paths: int) -> list[str]:
+    warnings = _contour_warnings(path_count, removed_regions)
+    if not linework_paths:
+        warnings.append("No linework layer was detected; try increasing linework_threshold for outlined artwork.")
     return warnings

@@ -1,6 +1,6 @@
 # Embroidery MCP Quickstart
 
-This v1 package runs locally as an MCP server for Codex or Claude. It supports SVG packaging and simple PNG/JPG-to-embroidery packages.
+This package runs locally as an Inkscape extension, CLI backend, or optional MCP server. VTracer handles PNG/JPG vectorization without an agent.
 
 ## Requirements
 
@@ -40,6 +40,14 @@ Or register manually:
 ```bash
 codex mcp add embroidery-mcp -- "$(command -v uv)" --directory "$(pwd)" run embroidery-mcp
 ```
+
+Install the Inkscape extension on macOS:
+
+```bash
+./scripts/install-inkscape-extension.sh
+```
+
+Restart Inkscape. Import and select an image, then choose `Extensions > Embroidery MCP > Vectorize Selected Image`.
 
 ## Use
 

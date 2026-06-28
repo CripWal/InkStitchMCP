@@ -1,6 +1,6 @@
 # Embroidery MCP
 
-AI-assisted embroidery digitizing with Inkscape, Ink/Stitch, and MCP.
+Local embroidery digitizing with VTracer, Inkscape, Ink/Stitch, and an optional MCP interface.
 
 ## Goal
 
@@ -16,10 +16,11 @@ Build an MCP server that helps Codex or Claude inspect and prepare artwork for e
 8. Preview generation
 9. Embroidery file export
 
-V1 supports two workflows:
+The project supports three entry points:
 
 - SVG workflow: provide an SVG and the MCP cleans it, analyzes it, generates Ink/Stitch previews, exports DST/PES files, and writes operator reports.
-- Image workflow: provide a PNG/JPG and the MCP reduces colors, removes a simple corner-sampled background, creates a layered SVG by color, then runs the SVG operator workflow.
+- Image workflow: provide a PNG/JPG and VTracer creates a layered SVG before the SVG operator workflow runs.
+- Inkscape extension: select an imported image and run `Extensions > Embroidery MCP > Vectorize Selected Image`. No agent is required.
 
 ## Current Scope
 
@@ -54,7 +55,7 @@ Deferred:
 - Git
 - Inkscape
 - Ink/Stitch
-- Claude Desktop or Codex MCP configuration for MCP use
+- Claude Desktop or Codex only when using the optional MCP interface
 
 Verify local tools:
 
@@ -80,13 +81,13 @@ uv run pytest
 Run the MCP smoke test:
 
 ```bash
-/Users/chrisgutierrez/.local/bin/uv run embroidery-mcp-smoke
+uv run embroidery-mcp-smoke
 ```
 
 Run the MCP server:
 
 ```bash
-/Users/chrisgutierrez/.local/bin/uv run embroidery-mcp
+uv run embroidery-mcp
 ```
 
 The server uses stdio transport and is intended to be launched by an MCP client.
@@ -102,6 +103,30 @@ List configured Codex MCP servers:
 ```bash
 codex mcp list
 ```
+
+## Inkscape Extension
+
+Install the development version on macOS:
+
+```bash
+./scripts/install-inkscape-extension.sh
+```
+
+Restart Inkscape, import or open a PNG/JPG, select the image, then use:
+
+```text
+Extensions > Embroidery MCP > Vectorize Selected Image
+```
+
+The extension runs VTracer locally and replaces the selected bitmap with editable, ordered color layers. It does not connect to Codex, Claude, or any network service.
+
+Build a self-contained macOS extension archive:
+
+```bash
+./scripts/build-macos-inkscape-extension.sh
+```
+
+The architecture-specific zip is written to `dist/`. Unpack it and run `install.command`, then restart Inkscape. Public distribution still requires Developer ID signing and Apple notarization; local builds are ad-hoc signed by PyInstaller.
 
 ## MCP Tool
 
@@ -343,13 +368,14 @@ Input:
 {
   "path": "examples/simple-logo.png",
   "output_path": "examples/simple-logo.vectorized.svg",
-  "max_colors": 6,
-  "max_dimension": 360,
+  "max_dimension": 512,
   "remove_background": true,
-  "vectorization_mode": "contours",
-  "min_region_area": 20,
-  "path_smoothing": 0.4,
-  "merge_close_regions": true
+  "vectorization_mode": "vtracer",
+  "vtracer_hierarchical": "stacked",
+  "vtracer_curve_mode": "spline",
+  "vtracer_filter_speckle": 8,
+  "vtracer_color_precision": 6,
+  "vtracer_layer_difference": 16
 }
 ```
 
@@ -359,15 +385,17 @@ Output:
 {
   "vectorized": true,
   "output_path": "examples/simple-logo.vectorized.svg",
-  "colors": ["#1f77b4", "#d62728"],
-  "vectorization_mode": "contours",
+  "colors": ["#1F77B4", "#D62728"],
+  "vectorization_mode": "vtracer",
+  "engine": "vtracer",
   "paths": 2,
+  "layers": 2,
   "rectangles": 0,
   "errors": []
 }
 ```
 
-This creates a layered SVG with one Inkscape layer per reduced color. V2 defaults to OpenCV contour tracing so logos and cartoon artwork become smooth paths instead of rectangle mosaics. Use `vectorization_mode: "rectangles"` only when you need the v1 fallback behavior.
+V2 defaults to VTracer spline conversion. Consecutive color shapes become Inkscape layers while their original stacking order is preserved. The earlier OpenCV engines remain available as `artwork`, `contours`, and `rectangles` modes.
 
 ### `create_image_operator_package`
 
@@ -378,7 +406,7 @@ Input:
   "path": "examples/simple-logo.png",
   "output_dir": "examples/simple-logo-embroidery",
   "formats": ["dst", "pes"],
-  "max_colors": 6,
+  "max_colors": 10,
   "max_dimension": 360
 }
 ```

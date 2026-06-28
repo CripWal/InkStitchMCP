@@ -1,7 +1,7 @@
 [project]
 name = "embroidery-mcp"
-version = "1.0.0"
-description = "MCP server for AI-assisted embroidery digitizing workflows."
+version = "2.0.0"
+description = "Local VTracer and Ink/Stitch embroidery workflow with optional MCP support."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
@@ -9,14 +9,17 @@ dependencies = [
     "mcp>=1.0.0",
     "opencv-python-headless>=4.10.0",
     "pillow>=11.0.0",
+    "vtracer>=0.6.15",
 ]
 
 [project.scripts]
 embroidery-mcp = "embroidery_mcp.server:main"
 embroidery-mcp-smoke = "embroidery_mcp.smoke:main"
+embroidery-mcp-extension-backend = "embroidery_mcp.extension_backend:main"
 
 [dependency-groups]
 dev = [
+    "pyinstaller>=6.0",
     "pytest>=8.0.0",
 ]
 
