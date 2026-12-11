@@ -1,10 +1,10 @@
 # Embroidery MCP
 
-AI-assisted embroidery digitizing with Inkscape, Ink/Stitch, and MCP.
+Embroidery MCP is a local Model Context Protocol server for AI-assisted embroidery digitizing workflows. It helps MCP clients inspect SVG or bitmap artwork, prepare simple embroidery-ready packages, and call Inkscape/Ink/Stitch for preview and machine-file output.
 
-## Goal
+## What It Does
 
-Build an MCP server that helps Codex or Claude inspect and prepare artwork for embroidery workflows. The long-term workflow is:
+The long-term workflow is:
 
 1. Image cleanup
 2. Background removal
@@ -16,14 +16,12 @@ Build an MCP server that helps Codex or Claude inspect and prepare artwork for e
 8. Preview generation
 9. Embroidery file export
 
-V1 supports two workflows:
+Version 1 supports two workflows:
 
 - SVG workflow: provide an SVG and the MCP cleans it, analyzes it, generates Ink/Stitch previews, exports DST/PES files, and writes operator reports.
 - Image workflow: provide a PNG/JPG and the MCP reduces colors, removes a simple corner-sampled background, creates a layered SVG by color, then runs the SVG operator workflow.
 
-## Current Scope
-
-Implemented:
+## Features
 
 - Python project scaffold
 - MCP stdio server
@@ -41,7 +39,7 @@ Implemented:
 - SVG validation tests
 - Example SVG and PNG files
 
-Deferred:
+Not yet implemented:
 
 - automatic stitch assignment
 - advanced photo cleanup and tracing
@@ -50,11 +48,11 @@ Deferred:
 ## Requirements
 
 - Python 3.12+
-- uv
+- [uv](https://docs.astral.sh/uv/)
 - Git
 - Inkscape
 - Ink/Stitch
-- Claude Desktop or Codex MCP configuration for MCP use
+- An MCP client that supports stdio servers, such as Codex or Claude Desktop
 
 Verify local tools:
 
@@ -62,12 +60,22 @@ Verify local tools:
 python --version
 uv --version
 git --version
+inkscape --version
+```
+
+On macOS, the Inkscape binary may also be available at:
+
+```bash
 /Applications/Inkscape.app/Contents/MacOS/inkscape --version
 ```
 
 ## Setup
 
+Clone the repo and install dependencies:
+
 ```bash
+git clone https://github.com/CripWal/InkStitchMCP.git
+cd InkStitchMCP
 uv sync
 ```
 
@@ -80,18 +88,18 @@ uv run pytest
 Run the MCP smoke test:
 
 ```bash
-/Users/chrisgutierrez/.local/bin/uv run embroidery-mcp-smoke
+uv run embroidery-mcp-smoke
 ```
 
 Run the MCP server:
 
 ```bash
-/Users/chrisgutierrez/.local/bin/uv run embroidery-mcp
+uv run embroidery-mcp
 ```
 
 The server uses stdio transport and is intended to be launched by an MCP client.
 
-Register with Codex:
+Register with Codex from the repo root:
 
 ```bash
 ./scripts/install-codex-mcp.sh
@@ -225,20 +233,20 @@ Output:
   "ready_for_inkstitch": true,
   "inkscape": {
     "available": true,
-    "path": "/Applications/Inkscape.app/Contents/MacOS/inkscape",
-    "version": "Inkscape 1.4.4 (dcaf3e7, 2026-05-05)"
+    "path": "/path/to/inkscape",
+    "version": "Inkscape 1.x"
   },
   "inkstitch": {
     "available": true,
-    "app_path": "/Users/chrisgutierrez/Library/Application Support/org.inkscape.Inkscape/config/inkscape/extensions/inkstitch/inkstitch.app",
-    "binary_path": "/Users/chrisgutierrez/Library/Application Support/org.inkscape.Inkscape/config/inkscape/extensions/inkstitch/inkstitch.app/Contents/MacOS/inkstitch",
+    "app_path": "/path/to/inkstitch.app",
+    "binary_path": "/path/to/inkstitch",
     "match_count": 289
   },
   "recommendations": ["Environment is ready for Ink/Stitch-backed tools."]
 }
 ```
 
-This tool checks the local Mac app path for Inkscape and common user/app extension paths for Ink/Stitch.
+This tool checks common Inkscape and Ink/Stitch install locations and reports whether Ink/Stitch-backed preview/export tools are available.
 
 ### `generate_preview`
 
@@ -381,22 +389,28 @@ This is the image-entry workflow. It writes a vectorized SVG, then produces the 
 
 ## Example MCP Config
 
-Use the absolute repo path for reliability:
+Use absolute paths in MCP client config so the server starts reliably regardless of the client's working directory. Replace `/absolute/path/to/uv` and `/absolute/path/to/embroidery-mcp` with paths from your machine:
 
 ```json
 {
   "mcpServers": {
     "embroidery-mcp": {
-      "command": "/Users/chrisgutierrez/.local/bin/uv",
+      "command": "/absolute/path/to/uv",
       "args": [
         "--directory",
-        "/Users/chrisgutierrez/Projects/InkStitchMCP",
+        "/absolute/path/to/embroidery-mcp",
         "run",
         "embroidery-mcp"
       ]
     }
   }
 }
+```
+
+You can usually find the `uv` path with:
+
+```bash
+command -v uv
 ```
 
 ## Roadmap
