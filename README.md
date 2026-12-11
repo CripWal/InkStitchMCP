@@ -255,8 +255,8 @@ Output:
   },
   "inkstitch": {
     "available": true,
-    "app_path": "/Users/chrisgutierrez/Library/Application Support/org.inkscape.Inkscape/config/inkscape/extensions/inkstitch/inkstitch.app",
-    "binary_path": "/Users/chrisgutierrez/Library/Application Support/org.inkscape.Inkscape/config/inkscape/extensions/inkstitch/inkstitch.app/Contents/MacOS/inkstitch",
+    "app_path": "/path/to/inkstitch.app",
+    "binary_path": "/path/to/inkstitch",
     "match_count": 289
   },
   "recommendations": ["Environment is ready for Ink/Stitch-backed tools."]
@@ -421,10 +421,10 @@ Use the absolute repo path for reliability:
 {
   "mcpServers": {
     "embroidery-mcp": {
-      "command": "/Users/chrisgutierrez/.local/bin/uv",
+      "command": "/absolute/path/to/uv",
       "args": [
         "--directory",
-        "/Users/chrisgutierrez/Projects/InkStitchMCP",
+        "/absolute/path/to/embroidery-mcp",
         "run",
         "embroidery-mcp"
       ]

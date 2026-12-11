@@ -40,13 +40,13 @@ uv run pytest
 Run the MCP smoke test:
 
 ```bash
-/Users/chrisgutierrez/.local/bin/uv run embroidery-mcp-smoke
+uv run embroidery-mcp-smoke
 ```
 
 Start the server:
 
 ```bash
-/Users/chrisgutierrez/.local/bin/uv run embroidery-mcp
+uv run embroidery-mcp
 ```
 
 ## Non-Goals
